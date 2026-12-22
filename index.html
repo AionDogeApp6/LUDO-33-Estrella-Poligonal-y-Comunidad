@@ -1,0 +1,2480 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#080c17" />
+  <title>LUDO-33 — Estrella Poligonal & Comunidad</title>
+  <!-- Tesseract.js para OCR real de comprobantes -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    :root {
+      --bg-main: #070b14;
+      --bg-panel: #101726;
+      --bg-card: #162035;
+      --border: #263554;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #f59e0b;
+      --accent-2: #38bdf8;
+      --success: #10b981;
+      --danger: #ef4444;
+      --vip-gold: #fbbf24;
+      --radius: 14px;
+    }
+
+    /* Temáticas dinámicas por categoría de sala */
+    body.theme-gratis {
+      --bg-main: #051614;
+      --bg-panel: #0a2420;
+      --bg-card: #10352f;
+      --border: #1d574d;
+      --accent: #10b981;
+      --accent-2: #34d399;
+    }
+    body.theme-penitencia {
+      --bg-main: #150721;
+      --bg-panel: #220c36;
+      --bg-card: #31124d;
+      --border: #58218a;
+      --accent: #ec4899;
+      --accent-2: #22d3ee;
+    }
+    body.theme-100bs {
+      --bg-main: #071124;
+      --bg-panel: #0d1d3d;
+      --bg-card: #152b59;
+      --border: #274a94;
+      --accent: #38bdf8;
+      --accent-2: #e2e8f0;
+    }
+    body.theme-vip {
+      --bg-main: #090806;
+      --bg-panel: #14110b;
+      --bg-card: #1f1a10;
+      --border: #5c481c;
+      --accent: #fbbf24;
+      --accent-2: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: var(--bg-main);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      transition: background 0.35s ease;
+    }
+
+    body.pseudo-fullscreen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      overflow-y: auto;
+    }
+
+    /* Barra superior */
+    header {
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      user-select: none;
+    }
+
+    .star-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--accent), #b45309);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 14px;
+      color: #070b14;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.45);
+    }
+
+    #appTitle {
+      font-size: 1.25rem;
+      font-weight: 900;
+      letter-spacing: 1px;
+      background: linear-gradient(90deg, #fff, var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      cursor: pointer;
+    }
+
+    .nav-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    button {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 7px 11px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s, background 0.2s, border-color 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    button:active { transform: scale(0.96); }
+    button:hover { border-color: var(--accent); }
+    button.btn-primary {
+      background: linear-gradient(135deg, var(--accent), #d97706);
+      color: #090d16;
+      border: none;
+      font-weight: 800;
+    }
+    button.btn-success {
+      background: #059669;
+      border-color: #10b981;
+      color: #fff;
+    }
+    button.btn-danger {
+      background: #991b1b;
+      border-color: #ef4444;
+      color: #fff;
+    }
+    button.btn-info {
+      background: #0369a1;
+      border-color: #38bdf8;
+      color: #fff;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .user-pill {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .balance-tag {
+      color: var(--success);
+      font-weight: 800;
+    }
+
+/* Pestañas principales */
+    .tabs-bar {
+      display: flex;
+      gap: 6px;
+      padding: 8px 14px;
+      background: rgba(16, 23, 38, 0.8);
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #070b14;
+      border-color: var(--accent);
+      font-weight: 800;
+    }
+
+    main {
+      flex: 1;
+      padding: 14px;
+      max-width: 1360px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .view { display: none; }
+    .view.active { display: block; animation: fadeIn 0.25s ease; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+
+    .card h2, .card h3 {
+      margin-bottom: 10px;
+      color: var(--accent);
+      font-size: 1.05rem;
+    }
+
+    .form-group {
+      margin-bottom: 10px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 9px 11px;
+      border-radius: 9px;
+      font-size: 0.88rem;
+      outline: none;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+
+    /* Salas */
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .rooms-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+      gap: 10px;
+      max-height: 62vh;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .room-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .room-badge {
+      font-size: 0.7rem;
+      padding: 3px 7px;
+      border-radius: 6px;
+      font-weight: 800;
+      text-transform: uppercase;
+      display: inline-block;
+    }
+
+    .b-gratis { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+    .b-penitencia { background: rgba(236, 72, 153, 0.2); color: #f472b6; }
+    .b-100 { background: rgba(56, 189, 248, 0.2); color: #38bdf8; }
+    .b-vip { background: rgba(251, 191, 36, 0.22); color: #fbbf24; }
+
+    /* Arena de Juego */
+    .arena-layout {
+      display: grid;
+      grid-template-columns: 1fr 350px;
+      gap: 14px;
+    }
+
+    @media (max-width: 960px) {
+      .arena-layout { grid-template-columns: 1fr; }
+    }
+
+    .board-wrapper {
+      position: relative;
+      background: radial-gradient(circle at center, rgba(255,255,255,0.04), rgba(0,0,0,0.45));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    #starCanvas {
+      width: 100%;
+      max-width: 680px;
+      aspect-ratio: 1 / 1;
+      touch-action: none;
+      cursor: grab;
+      display: block;
+    }
+
+    #starCanvas:active { cursor: grabbing; }
+
+    .board-toolbar {
+      width: 100%;
+      padding: 8px 12px;
+      background: rgba(7, 11, 20, 0.85);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dice-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .dice-face {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: linear-gradient(145deg, #ffffff, #cbd5e1);
+      color: #0f172a;
+      font-size: 1.5rem;
+      font-weight: 900;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+      transition: transform 0.2s;
+    }
+
+    .dice-face.rolling {
+      animation: spinDice 0.35s linear infinite;
+    }
+
+    @keyframes spinDice {
+      0% { transform: rotate(0deg) scale(1.08); }
+      50% { transform: rotate(180deg) scale(0.95); }
+      100% { transform: rotate(360deg) scale(1.08); }
+    }
+
+    .ad-banner {
+      width: 100%;
+      background: linear-gradient(90deg, #064e3b, #047857);
+      color: #ecfdf5;
+      text-align: center;
+      font-size: 0.78rem;
+      padding: 6px;
+      font-weight: 600;
+    }
+
+    .chat-box {
+      height: 190px;
+      overflow-y: auto;
+      background: var(--bg-main);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      font-size: 0.82rem;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 8px;
+    }
+
+.chat-msg {
+      padding: 5px 8px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      word-break: break-word;
+    }
+
+    .chat-msg.sys {
+      background: rgba(245, 158, 11, 0.14);
+      border-left: 3px solid var(--accent);
+      color: #fde68a;
+    }
+
+    /* Radio Estrella 33 */
+    .radio-bar {
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border);
+      padding: 8px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.8rem;
+    }
+
+    .trophy-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .trophy-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .trophy-emoji {
+      font-size: 2rem;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      margin-top: 8px;
+    }
+
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 7px 6px;
+      text-align: left;
+    }
+
+    th { color: var(--accent); }
+
+    .toast {
+      position: fixed;
+      bottom: 64px;
+      right: 16px;
+      background: #1e293b;
+      border: 1px solid var(--accent);
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      z-index: 99999;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+      max-width: 330px;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .legal-note {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+      margin-top: 8px;
+    }
+
+    @media print {
+      body * { visibility: hidden; }
+      #adminPrintArea, #adminPrintArea * { visibility: visible; }
+      #adminPrintArea {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: #fff;
+        color: #000;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ENCABEZADO CON NAVEGACIÓN, PANTALLA COMPLETA Y ACCESO ADMIN (12 TOQUES) -->
+  <header>
+    <div class="brand-box">
+      <div class="star-badge">★33</div>
+      <div>
+        <div id="appTitle" title="LUDO-33">LUDO-33</div>
+        <small style="color:var(--text-muted);font-size:0.7rem;">Estrella Poligonal 2–33 Jugadores</small>
+      </div>
+    </div>
+
+    <div class="nav-controls">
+      <button id="btnBack" onclick="navHistory(-1)" title="Atrás">◀ Atrás</button>
+      <button id="btnForward" onclick="navHistory(1)" title="Adelante">Adelante ▶</button>
+      <button id="btnPlayQuick" class="btn-primary" onclick="quickPlay()">▶ Jugar</button>
+      <button id="btnLeaveMatch" class="btn-danger" onclick="abandonMatch()" style="display:none;">🏳️ Abandonar Partida</button>
+      <button id="btnFullscreen" onclick="toggleFullscreen()">⛶ Pantalla Completa</button>
+      <button id="btnExitApp" onclick="exitCurrentView()">🚪 Salir</button>
+    </div>
+
+    <div class="user-pill" id="userHeaderPill">
+      <span id="headerUserName">Invitado</span>
+      <span class="balance-tag" id="headerBalance">0.00 Bs.</span>
+    </div>
+  </header>
+
+  <!-- PESTAÑAS PRINCIPALES -->
+  <nav class="tabs-bar">
+    <button class="tab-btn active" data-view="viewAuth" onclick="switchView('viewAuth')">👤 Cuenta & Registro</button>
+    <button class="tab-btn" data-view="viewLobby" onclick="switchView('viewLobby')">🏛️ 333 Salas & Comunidad</button>
+    <button class="tab-btn" data-view="viewArena" onclick="switchView('viewArena')">⭐ Tablero Estrella</button>
+    <button class="tab-btn" data-view="viewWallet" onclick="switchView('viewWallet')">💳 Billetera & OCR</button>
+    <button class="tab-btn" data-view="viewTrophies" onclick="switchView('viewTrophies')">🏆 Vitrina & Redes</button>
+    <button class="tab-btn" data-view="viewFirebase" onclick="switchView('viewFirebase')">🔥 Firebase Sync</button>
+    <button class="tab-btn" id="tabAdminBtn" data-view="viewAdmin" onclick="switchView('viewAdmin')" style="display:none;border-color:#fbbf24;color:#fbbf24;">🛡️ Panel Admin</button>
+  </nav>
+
+  <main>
+    <!-- VISTA 1: REGISTRO, INICIO DE SESIÓN Y RECUPERACIÓN HOMOLOGADA -->
+    <section id="viewAuth" class="view active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>📝 Registro de Jugador LUDO-33</h2>
+          <form id="registerForm" onsubmit="handleRegister(event)">
+            <div class="grid-2" style="gap:8px;">
+              <div class="form-group">
+                <label>Nombre *</label>
+                <input type="text" id="regNombre" required placeholder="Ej. Carlos" />
+              </div>
+              <div class="form-group">
+                <label>Apellido *</label>
+                <input type="text" id="regApellido" required placeholder="Ej. Pérez" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Seudónimo (Opcional)</label>
+              <input type="text" id="regAlias" placeholder="Ej. EstrellaDorada33" />
+            </div>
+            <div class="form-group">
+              <label>Correo Electrónico *</label>
+              <input type="email" id="regCorreo" required placeholder="jugador@correo.com" />
+            </div>
+            <div class="form-group">
+              <label>Número de Teléfono *</label>
+              <input type="tel" id="regTelefono" required placeholder="04141234567" />
+            </div>
+            <div class="form-group">
+              <label>Contraseña *</label>
+              <input type="password" id="regPass" required minlength="4" placeholder="••••••••" />
+            </div>
+            <button type="submit" class="btn-primary" style="width:100%;justify-content:center;">Crear Cuenta y Entrar</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>🔑 Iniciar Sesión / Recuperación Homologada</h2>
+          <form id="loginForm" onsubmit="handleLogin(event)">
+            <div class="form-group">
+              <label>Correo o Número de Teléfono</label>
+              <input type="text" id="loginIdentifier" required placeholder="correo@ejemplo.com o 0414..." />
+            </div>
+            <div class="form-group">
+              <label>Contraseña</label>
+              <input type="password" id="loginPass" required placeholder="••••••••" />
+            </div>
+            <button type="submit" class="btn-success" style="width:100%;justify-content:center;">Entrar a mi Cuenta</button>
+          </form>
+
+          <hr style="border-color:var(--border);margin:14px 0;">
+
+          <h3>🔄 Recuperar Contraseña (Correo o Teléfono)</h3>
+          <div class="form-group">
+            <label>Correo o Teléfono registrado</label>
+            <input type="text" id="recIdentifier" placeholder="Ingresa correo o teléfono" />
+          </div>
+          <div class="form-group">
+            <label>Nueva Contraseña</label>
+            <input type="password" id="recNewPass" placeholder="Nueva clave segura" />
+          </div>
+          <button onclick="recoverPassword()" class="btn-info" style="width:100%;justify-content:center;">Restablecer Contraseña Homologada</button>
+
+          <p class="legal-note">
+            ⚖️ <strong>Arbitraje LUDO-33:</strong> Todas las partidas y apuestas descritas se gestionan exclusivamente dentro de LUDO-33. No se permiten apuestas externas. LUDO-33 actúa como árbitro custodio de saldos y no se hace responsable por las conversaciones privadas entre usuarios.
+          </p>
+        </div>
+      </div>
+    </section>
+
+<!-- VISTA 2: 333 SALAS, IA Y COMUNIDAD -->
+    <section id="viewLobby" class="view">
+      <div class="grid-2" style="margin-bottom:14px;">
+        <div class="card">
+          <h2>🤖 Partida Rápida vs Computadora (IA)</h2>
+          <div class="form-group">
+            <label>Cantidad de Puntas / Jugadores en la Estrella (2 a 33)</label>
+            <input type="number" id="aiPlayerCount" min="2" max="33" value="4" />
+          </div>
+          <button class="btn-primary" onclick="startAIMatch()" style="width:100%;justify-content:center;">Iniciar vs IA en Tablero Estrella</button>
+        </div>
+
+        <div class="card">
+          <h2>👨‍👩‍👧‍👦 Crear Sala de Comunidad / Familia / VIP</h2>
+          <div class="grid-2" style="gap:8px;">
+            <div class="form-group">
+              <label>Nombre de la Sala</label>
+              <input type="text" id="customRoomName" placeholder="Ej. Torneo Familiar" />
+            </div>
+            <div class="form-group">
+              <label>Cupo (2 a 33 Jugadores)</label>
+              <input type="number" id="customRoomMax" min="2" max="33" value="6" />
+            </div>
+          </div>
+          <div class="grid-2" style="gap:8px;">
+            <div class="form-group">
+              <label>Modalidad</label>
+              <select id="customRoomType" onchange="toggleCustomVipAmount()">
+                <option value="gratis">Gratis (Reglas Clásicas)</option>
+                <option value="penitencia">Bono de Penitencia (Retos Sanos)</option>
+                <option value="100bs">Competitiva 100 Bs.</option>
+                <option value="vip">Zona VIP (1.000 a 5.000 Bs.)</option>
+              </select>
+            </div>
+            <div class="form-group" id="customVipWrap" style="display:none;">
+              <label>Apuesta VIP (1.000 - 5.000 Bs.)</label>
+              <input type="number" id="customVipStake" min="1000" max="5000" step="100" value="1000" />
+            </div>
+          </div>
+          <button class="btn-success" onclick="createCommunityRoom()" style="width:100%;justify-content:center;">Crear Sala e Invitar</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+          <h2>🏛️ Explorador de las 333 Salas Oficiales</h2>
+          <input type="text" id="roomSearch" placeholder="Buscar # de sala (1-333)..." style="max-width:220px;" oninput="renderRooms()" />
+        </div>
+        <div class="filter-pills">
+          <button onclick="setRoomFilter('all')">Todas (333)</button>
+          <button onclick="setRoomFilter('gratis')">1–66 Gratis</button>
+          <button onclick="setRoomFilter('penitencia')">67–132 Penitencia</button>
+          <button onclick="setRoomFilter('100bs')">133–198 (100 Bs.)</button>
+          <button onclick="setRoomFilter('vip')">199–333 VIP (1000–5000 Bs.)</button>
+          <button onclick="setRoomFilter('comunidad')">Comunidad</button>
+        </div>
+        <div class="rooms-grid" id="roomsGrid"></div>
+      </div>
+    </section>
+
+    <!-- VISTA 3: TABLERO ESTRELLA POLIGONAL Y CHAT EN VIVO -->
+    <section id="viewArena" class="view">
+      <div id="freeAdBanner" class="ad-banner" style="display:none;border-radius:10px;margin-bottom:10px;">
+        📢 ESPACIO PATROCINADO LUDO-33 — Salas Gratuitas (1–66) | ¡Juega limpio, gana trofeos y sube a Zona VIP!
+      </div>
+
+      <div class="arena-layout">
+        <div class="board-wrapper">
+          <div style="width:100%;padding:9px 12px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;background:rgba(0,0,0,0.35);border-bottom:1px solid var(--border);">
+            <div>
+              <strong id="arenaRoomTitle">Sala #1 — Estrella Gratis</strong>
+              <div style="font-size:0.76rem;color:var(--text-muted);" id="arenaRoomMeta">2 Jugadores • Pozo: 0 Bs.</div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn-success" onclick="inviteFriends()">📲 Invitar Familia / Amigos</button>
+              <button onclick="adjustZoom(0.15)">🔍+</button>
+              <button onclick="adjustZoom(-0.15)">🔍-</button>
+              <button onclick="resetViewCamera()">🎯 Centrar</button>
+            </div>
+          </div>
+
+          <canvas id="starCanvas" width="700" height="700"></canvas>
+
+          <div class="board-toolbar">
+            <div class="dice-box">
+              <div id="diceFace" class="dice-face">🎲</div>
+              <div>
+                <div id="turnIndicator" style="font-weight:800;font-size:0.9rem;">Turno: Jugador 1</div>
+                <div id="moveHint" style="font-size:0.74rem;color:var(--text-muted);">Pulsa Lanzar Dado</div>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button id="btnRollDice" class="btn-primary" onclick="rollDice()">🎲 Lanzar Dado</button>
+              <button id="btnAddBot" onclick="addSimPlayer()" title="Añadir jugador/bot hasta 33">+ Añadir Color (Hasta 33)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL LATERAL DE JUGADORES, REGLAS Y CHAT -->
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div class="card">
+            <h3>🌟 Jugadores en la Estrella (<span id="activePlayersCount">2</span>/33)</h3>
+            <div id="playersList" style="max-height:170px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;font-size:0.8rem;"></div>
+          </div>
+
+          <div class="card">
+            <h3>💬 Chat de Sala (Moderación Comunitaria)</h3>
+            <div id="chatBox" class="chat-box"></div>
+            <form onsubmit="sendChat(event)" style="display:flex;gap:6px;">
+              <input type="text" id="chatInput" placeholder="Escribe en la sala..." maxlength="180" />
+              <button type="submit" class="btn-primary">Enviar</button>
+            </form>
+            <p class="legal-note">
+              ⚠️ Solo apuestas internas de LUDO-33. LUDO-33 arbitra saldos y no se responsabiliza por mensajes entre usuarios.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA 4: BILLETERA, PAGO MÓVIL, OCR E HISTORIAL DE RETIROS -->
+    <section id="viewWallet" class="view">
+      <div class="grid-2">
+        <div class="card">
+          <h2>📲 Recargar Saldo vía Pago Móvil + OCR</h2>
+          <div style="background:var(--bg-card);border:1px dashed var(--accent);padding:11px;border-radius:10px;margin-bottom:10px;">
+            <div style="font-size:0.78rem;color:var(--text-muted);">Datos Oficiales Pago Móvil LUDO-33:</div>
+            <div style="font-size:1.05rem;font-weight:900;color:var(--accent);margin:4px 0;">18861481 • 0102 • 04145834403</div>
+            <button class="btn-primary" onclick="copyPagoMovil()">📋 Copiar Pago Móvil (18861481 • 0102 • 04145834403)</button>
+          </div>
+
+          <div class="form-group">
+            <label>Monto Transferido (Bs.)</label>
+            <input type="number" id="ocrAmount" min="10" placeholder="Ej. 1000" />
+          </div>
+          <div class="form-group">
+            <label>Número de Referencia (Últimos 6-12 dígitos)</label>
+            <input type="text" id="ocrRef" placeholder="Se autocompleta con OCR o ingrésalo" />
+          </div>
+          <div class="form-group">
+            <label>Subir Capture del Comprobante (Mismo día)</label>
+            <input type="file" id="ocrFile" accept="image/*" onchange="processCaptureOCR(event)" />
+          </div>
+          <div id="ocrStatus" style="font-size:0.8rem;color:var(--accent-2);margin-bottom:8px;">Esperando capture para escaneo OCR...</div>
+          <button class="btn-success" onclick="submitDeposit()" style="width:100%;justify-content:center;">Enviar Capture Validado a Revisión</button>
+        </div>
+
+        <div class="card">
+          <h2>💸 Solicitar Retiro (Mínimo 1.000 Bs.)</h2>
+          <div style="background:var(--bg-card);padding:10px;border-radius:10px;margin-bottom:10px;">
+            <div>Saldo Disponible: <strong id="walletBalanceDisplay" style="color:var(--success);font-size:1.1rem;">0.00 Bs.</strong></div>
+            <div style="font-size:0.76rem;color:var(--text-muted);">Comisión de servicio LUDO-33: <strong>3%</strong> sobre el monto retirado. Los saldos permanecen intactos hasta solicitar retiro.</div>
+          </div>
+
+          <div class="form-group">
+            <label>Monto a Retirar (Mínimo 1.000 Bs.)</label>
+            <input type="number" id="withdrawAmount" min="1000" placeholder="1000" oninput="previewWithdrawNet()" />
+          </div>
+          <div class="form-group">
+            <label>Datos Pago Móvil Destino (Cédula • Banco • Teléfono)</label>
+            <input type="text" id="withdrawDest" placeholder="Ej. 12345678 • 0102 • 04140000000" />
+          </div>
+          <div id="withdrawPreview" style="font-size:0.82rem;color:#fde68a;margin-bottom:8px;">Neto a recibir: 0.00 Bs. (Retención 3%: 0.00 Bs.)</div>
+          <button class="btn-primary" onclick="requestWithdrawal()" style="width:100%;justify-content:center;">Solicitar Retiro</button>
+
+          <h3 style="margin-top:14px;">📜 Mi Historial de Retiros</h3>
+          <div style="max-height:190px;overflow-y:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Bruto</th>
+                  <th>3%</th>
+                  <th>Neto</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody id="userWithdrawalsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA 5: VITRINA DE TROFEOS EMOJI, HISTORIAL DE VICTORIAS Y REDES -->
+    <section id="viewTrophies" class="view">
+      <div class="grid-2">
+        <div class="card">
+          <h2>🏆 Vitrina de Trofeos Emoji Ganados</h2>
+          <p style="font-size:0.82rem;color:var(--text-muted);">Cae en las casillas Cofre (🎁) del tablero estrella para coleccionar trofeos exclusivos y compartirlos en tus redes.</p>
+          <div id="trophyGrid" class="trophy-grid"></div>
+          <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn-success" onclick="shareTrophiesSocial('whatsapp')">📲 Compartir Vitrina en WhatsApp</button>
+            <button class="btn-info" onclick="shareTrophiesSocial('native')">🌐 Compartir en Redes</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>👑 Historial de Victorias y Tarjeta Compartible</h2>
+          <div id="victoriesList" style="max-height:240px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px;"></div>
+          <button class="btn-primary" onclick="shareVictoryCard()" style="width:100%;justify-content:center;">🖼️ Generar y Compartir Tarjeta de Victoria</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA 6: CONFIGURACIÓN FIREBASE EN TIEMPO REAL -->
+    <section id="viewFirebase" class="view">
+      <div class="card" style="max-width:680px;margin:0 auto;">
+        <h2>🔥 Conexión Firebase Realtime / Firestore</h2>
+        <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:10px;">
+          Pega tu configuración JSON de Firebase para sincronizar salas, chat, saldos, captures OCR y partidas multijugador en la nube. Mientras no se configure, LUDO-33 opera con persistencia local completa.
+        </p>
+        <div class="form-group">
+          <label>Firebase Config JSON (apiKey, authDomain, databaseURL, projectId...)</label>
+          <textarea id="firebaseConfigInput" rows="6" placeholder='{"apiKey":"...","authDomain":"...","databaseURL":"https://tu-proyecto.firebaseio.com","projectId":"..."}'></textarea>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn-primary" onclick="saveFirebaseConfig()">💾 Guardar y Conectar Firebase</button>
+          <span id="firebaseStatusBadge" style="align-self:center;font-size:0.82rem;color:var(--accent-2);">Estado: Modo Local Persistente</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA 7: PANEL ADMINISTRATIVO OCULTO (12 TOQUES EN EL TÍTULO) -->
+    <section id="viewAdmin" class="view">
+      <div id="adminPrintArea" class="card">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+          <h2>🛡️ Panel Administrativo y Contable LUDO-33</h2>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn-success" onclick="exportAdminExcel()">📊 Respaldo Excel (.xls)</button>
+            <button class="btn-info" onclick="exportAdminPDF()">📄 Respaldo PDF</button>
+            <button class="btn-danger" onclick="lockAdminPanel()">🔒 Cerrar Admin</button>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:14px;">
+          <div style="background:var(--bg-card);padding:11px;border-radius:10px;">
+            <h3>📊 Resumen Contable</h3>
+            <div id="adminAccountingSummary" style="font-size:0.85rem;line-height:1.6;"></div>
+          </div>
+
+          <div style="background:var(--bg-card);padding:11px;border-radius:10px;">
+            <h3>🔐 Cambiar Contraseña Homologada Admin</h3>
+            <div class="form-group">
+              <label>Nueva Contraseña Administrativa</label>
+              <input type="password" id="newAdminPassInput" placeholder="Nueva clave admin" />
+            </div>
+            <button class="btn-primary" onclick="changeAdminPassword()">Actualizar Clave Admin</button>
+          </div>
+        </div>
+
+<h3>🧾 Captures OCR Validados (Anti-duplicados y Fecha del Día)</h3>
+        <div style="overflow-x:auto;margin-bottom:14px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha/Hora</th>
+                <th>Usuario</th>
+                <th>Ref. OCR</th>
+                <th>Monto</th>
+                <th>Estado</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody id="adminDepositsBody"></tbody>
+          </table>
+        </div>
+
+        <h3>💸 Solicitudes de Retiro (Retención 3% LUDO-33)</h3>
+        <div style="overflow-x:auto;margin-bottom:14px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Usuario</th>
+                <th>Destino</th>
+                <th>Solicitado</th>
+                <th>Comisión 3%</th>
+                <th>Neto Pagar</th>
+                <th>Estado</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody id="adminWithdrawalsBody"></tbody>
+          </table>
+        </div>
+
+        <h3>👥 Gestión de Saldos por Cuenta</h3>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Jugador</th>
+                <th>Correo / Teléfono</th>
+                <th>Saldo Actual</th>
+                <th>Ajuste Manual</th>
+              </tr>
+            </thead>
+            <tbody id="adminUsersBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- REPRODUCTOR DE MÚSICA HÍBRIDO: RADIO ESTRELLA 33 -->
+  <footer class="radio-bar">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <strong>🎵 Radio Estrella 33:</strong>
+      <select id="audioModeSelect" onchange="changeAudioMode()" style="width:auto;padding:4px 8px;font-size:0.78rem;">
+        <option value="room">🔊 Escuchar Sala (Compartido)</option>
+        <option value="local">🎧 Mi Música Local</option>
+        <option value="mute">🔇 Silenciar Música</option>
+      </select>
+      <button onclick="toggleMusicPlay()" id="btnMusicToggle">▶️ Play</button>
+      <label style="margin:0;cursor:pointer;background:var(--bg-card);border:1px solid var(--border);padding:5px 9px;border-radius:8px;color:var(--text-main);">
+        📂 Cargar MP3 Local
+        <input type="file" id="localAudioFiles" accept="audio/*" multiple style="display:none;" onchange="loadLocalAudio(event)" />
+      </label>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+      <input type="text" id="webStreamUrl" placeholder="URL audio web o radio..." style="width:185px;padding:4px 8px;font-size:0.78rem;" />
+      <button onclick="shareWebStreamToRoom()">📡 Compartir en Sala</button>
+      <button onclick="toggleSfx()" id="btnSfxToggle">🔔 Efectos: ON</button>
+    </div>
+    <audio id="htmlAudioPlayer" crossorigin="anonymous"></audio>
+  </footer>
+
+  <script>
+    /* ==========================================================================
+       ESTADO GLOBAL Y PERSISTENCIA (LUDO-33)
+       ========================================================================== */
+    const STORAGE_KEY = 'LUDO33_STATE_V3';
+    const DEFAULT_ADMIN_PASS = 'admin2026';
+
+    const PENITENCIAS_LIST = [
+      'Canta el coro de tu canción favorita durante 15 segundos con alegría.',
+      'Envía un mensaje de agradecimiento sincero a un familiar en el chat.',
+      'Haz 10 sentadillas o estiramientos rápidos antes de tu próximo turno.',
+      'Cuenta un chiste blanco que haga reír a la sala.',
+      'Imita el sonido de un cohete despegando hacia la Estrella 33.'
+    ];
+
+    const TROPHY_CATALOG = [
+      { emoji: '👑', name: 'Rey de la Estrella' },
+      { emoji: '⚡', name: 'Impulso Cósmico' },
+      { emoji: '🛡️', name: 'Escudo Invencible' },
+      { emoji: '🔥', name: 'Cazador VIP 33' },
+      { emoji: '💎', name: 'Diamante Poligonal' },
+      { emoji: '🚀', name: 'Velocidad Luz' }
+    ];
+
+    let state = {
+      users: [],
+      currentUserId: null,
+      adminPass: DEFAULT_ADMIN_PASS,
+      adminUnlocked: false,
+      deposits: [],
+      withdrawals: [],
+      usedReferences: [],
+      commissionPool: 0,
+      customRooms: [],
+      firebaseConfig: null,
+      activeRoom: null,
+      game: null
+    };
+
+    let viewHistory = ['viewAuth'];
+    let historyIndex = 0;
+    let currentRoomFilter = 'all';
+    let titleTapCount = 0;
+    let titleTapTimer = null;
+
+    // Cámara del tablero estrella
+    let camZoom = 1;
+    let camPanX = 0;
+    let camPanY = 0;
+    let isDragging = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+
+    // Audio
+    let audioCtx = null;
+    let sfxEnabled = true;
+    let musicPlaying = false;
+    let localPlaylist = [];
+    let localTrackIndex = 0;
+    let ambientInterval = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed, adminUnlocked: false };
+        }
+      } catch (e) {
+        console.warn('Error cargando estado local:', e);
+      }
+      if (!state.users.length) {
+        state.users.push({
+          id: 'u_demo',
+          nombre: 'Jugador',
+          apellido: 'Estrella',
+          alias: 'Estrella33',
+          correo: 'demo@ludo33.com',
+          telefono: '04140000033',
+          pass: '1234',
+          balance: 2500,
+          trophies: [{ emoji: '⭐', name: 'Pionero 33', date: new Date().toLocaleDateString() }],
+          victories: []
+        });
+      }
+    }
+
+    function saveState() {
+      try {
+        const toSave = { ...state, adminUnlocked: false };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+      } catch (e) {
+        console.warn('Error guardando estado:', e);
+      }
+    }
+
+    function getCurrentUser() {
+      return state.users.find(u => u.id === state.currentUserId) || null;
+    }
+
+    function notify(msg) {
+      const div = document.createElement('div');
+      div.className = 'toast';
+      div.textContent = msg;
+      document.body.appendChild(div);
+      setTimeout(() => div.remove(), 3600);
+    }
+
+/* ==========================================================================
+       MOTOR DE SONIDO WEB AUDIO API (CERO LATENCIA) Y RADIO ESTRELLA 33
+       ========================================================================== */
+    function ensureAudioCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playTone(freq, type = 'sine', duration = 0.15, delay = 0, vol = 0.16) {
+      if (!sfxEnabled) return;
+      ensureAudioCtx();
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(audioCtx.currentTime + delay);
+      osc.stop(audioCtx.currentTime + delay + duration);
+    }
+
+    const SFX = {
+      dice: () => {
+        for (let i = 0; i < 5; i++) playTone(260 + i * 70, 'triangle', 0.06, i * 0.05, 0.12);
+      },
+      boost: () => {
+        playTone(330, 'sawtooth', 0.14, 0, 0.14);
+        playTone(495, 'sawtooth', 0.16, 0.1, 0.15);
+        playTone(660, 'sine', 0.25, 0.2, 0.18);
+      },
+      trap: () => {
+        playTone(440, 'sawtooth', 0.15, 0, 0.15);
+        playTone(310, 'sawtooth', 0.18, 0.12, 0.15);
+        playTone(190, 'square', 0.28, 0.24, 0.14);
+      },
+      trophy: () => {
+        playTone(523.25, 'sine', 0.16, 0, 0.18);
+        playTone(659.25, 'sine', 0.16, 0.1, 0.18);
+        playTone(783.99, 'sine', 0.18, 0.2, 0.18);
+        playTone(1046.5, 'triangle', 0.35, 0.3, 0.2);
+      },
+      loss: () => {
+        playTone(220, 'sawtooth', 0.2, 0, 0.18);
+        playTone(146.83, 'sawtooth', 0.35, 0.16, 0.2);
+      },
+      victory: () => {
+        const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+        notes.forEach((n, idx) => playTone(n, 'triangle', 0.22, idx * 0.13, 0.22));
+      }
+    };
+
+    function toggleSfx() {
+      sfxEnabled = !sfxEnabled;
+      document.getElementById('btnSfxToggle').textContent = sfxEnabled ? '🔔 Efectos: ON' : '🔕 Efectos: OFF';
+    }
+
+    function loadLocalAudio(e) {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      localPlaylist.forEach(item => URL.revokeObjectURL(item.url));
+      localPlaylist = files.map(f => ({ name: f.name, url: URL.createObjectURL(f) }));
+      localTrackIndex = 0;
+      document.getElementById('audioModeSelect').value = 'local';
+      notify(`🎧 ${localPlaylist.length} pista(s) locales cargadas.`);
+      if (musicPlaying) startMusicPlayback();
+    }
+
+    function changeAudioMode() {
+      const mode = document.getElementById('audioModeSelect').value;
+      if (mode === 'mute') {
+        stopMusicPlayback();
+        notify('🔇 Música silenciada para ti (efectos de juego activos).');
+      } else if (musicPlaying) {
+        startMusicPlayback();
+      }
+    }
+
+    function toggleMusicPlay() {
+      musicPlaying = !musicPlaying;
+      document.getElementById('btnMusicToggle').textContent = musicPlaying ? '⏸️ Pausar' : '▶️ Play';
+      if (musicPlaying) startMusicPlayback();
+      else stopMusicPlayback();
+    }
+
+    function startMusicPlayback() {
+      stopMusicPlayback(false);
+      const mode = document.getElementById('audioModeSelect').value;
+      const player = document.getElementById('htmlAudioPlayer');
+      if (mode === 'mute') return;
+
+      if (mode === 'local' && localPlaylist.length) {
+        player.src = localPlaylist[localTrackIndex].url;
+        player.play().catch(() => {});
+        player.onended = () => {
+          localTrackIndex = (localTrackIndex + 1) % localPlaylist.length;
+          startMusicPlayback();
+        };
+        return;
+      }
+
+      const streamUrl = (state.activeRoom && state.activeRoom.sharedStream) || document.getElementById('webStreamUrl').value.trim();
+      if (streamUrl) {
+        player.src = streamUrl;
+        player.play().catch(() => startAmbientSynth());
+      } else {
+        startAmbientSynth();
+      }
+    }
+
+    function startAmbientSynth() {
+      ensureAudioCtx();
+      const chords = [261.63, 329.63, 392.0, 493.88, 349.23, 440.0];
+      let step = 0;
+      ambientInterval = setInterval(() => {
+        if (!musicPlaying || document.getElementById('audioModeSelect').value === 'mute') return;
+        const f = chords[step % chords.length];
+        step++;
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.035, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0008, audioCtx.currentTime + 1.1);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 1.15);
+      }, 1200);
+    }
+
+    function stopMusicPlayback(resetFlag = true) {
+      const player = document.getElementById('htmlAudioPlayer');
+      player.pause();
+      if (ambientInterval) {
+        clearInterval(ambientInterval);
+        ambientInterval = null;
+      }
+      if (resetFlag) {
+        musicPlaying = false;
+        document.getElementById('btnMusicToggle').textContent = '▶️ Play';
+      }
+    }
+
+    function shareWebStreamToRoom() {
+      const url = document.getElementById('webStreamUrl').value.trim();
+      if (!url) return notify('Ingresa una URL de audio web para compartir en sala.');
+      if (state.activeRoom) {
+        state.activeRoom.sharedStream = url;
+        addChatMessage(`📡 El anfitrión compartió música web en la sala.`, true);
+      }
+      document.getElementById('audioModeSelect').value = 'room';
+      musicPlaying = true;
+      document.getElementById('btnMusicToggle').textContent = '⏸️ Pausar';
+      startMusicPlayback();
+      notify('📡 Transmisión compartida activada.');
+    }
+
+    /* ==========================================================================
+       NAVEGACIÓN: ATRÁS, ADELANTE, JUGAR, SALIR Y PANTALLA COMPLETA
+       ========================================================================== */
+    function switchView(viewId, pushHist = true) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      const target = document.getElementById(viewId);
+      if (target) target.classList.add('active');
+
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.view === viewId);
+      });
+
+      if (pushHist && viewHistory[historyIndex] !== viewId) {
+        viewHistory = viewHistory.slice(0, historyIndex + 1);
+        viewHistory.push(viewId);
+        historyIndex = viewHistory.length - 1;
+      }
+      updateNavButtons();
+      if (viewId === 'viewArena') drawStarBoard();
+    }
+
+    function navHistory(delta) {
+      const next = historyIndex + delta;
+      if (next >= 0 && next < viewHistory.length) {
+        historyIndex = next;
+        switchView(viewHistory[historyIndex], false);
+      }
+    }
+
+    function updateNavButtons() {
+      document.getElementById('btnBack').disabled = historyIndex <= 0;
+      document.getElementById('btnForward').disabled = historyIndex >= viewHistory.length - 1;
+      const inActiveMatch = Boolean(state.game && !state.game.finished);
+      document.getElementById('btnLeaveMatch').style.display = inActiveMatch ? 'inline-flex' : 'none';
+    }
+
+    function quickPlay() {
+      if (state.game && !state.game.finished) {
+        switchView('viewArena');
+      } else {
+        switchView('viewLobby');
+      }
+    }
+
+    function exitCurrentView() {
+      const active = document.querySelector('.view.active')?.id;
+      if (active === 'viewArena') {
+        switchView('viewLobby');
+      } else if (active !== 'viewAuth') {
+        switchView('viewAuth');
+      } else {
+        notify('Estás en la pantalla principal de LUDO-33.');
+      }
+    }
+
+    function toggleFullscreen() {
+      const btn = document.getElementById('btnFullscreen');
+      if (!document.fullscreenElement && !document.body.classList.contains('pseudo-fullscreen')) {
+        if (document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => {
+            document.body.classList.add('pseudo-fullscreen');
+          });
+        } else {
+          document.body.classList.add('pseudo-fullscreen');
+        }
+        btn.textContent = '🗗 Salir de Pantalla Completa';
+      } else {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+        document.body.classList.remove('pseudo-fullscreen');
+        btn.textContent = '⛶ Pantalla Completa';
+      }
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      const btn = document.getElementById('btnFullscreen');
+      if (!document.fullscreenElement && !document.body.classList.contains('pseudo-fullscreen')) {
+        btn.textContent = '⛶ Pantalla Completa';
+      }
+    });
+
+/* ==========================================================================
+       CUENTAS DE USUARIO Y RECUPERACIÓN HOMOLOGADA
+       ========================================================================== */
+    function handleRegister(e) {
+      e.preventDefault();
+      const nombre = document.getElementById('regNombre').value.trim();
+      const apellido = document.getElementById('regApellido').value.trim();
+      const alias = document.getElementById('regAlias').value.trim();
+      const correo = document.getElementById('regCorreo').value.trim().toLowerCase();
+      const telefono = document.getElementById('regTelefono').value.trim();
+      const pass = document.getElementById('regPass').value;
+
+      if (state.users.some(u => u.correo === correo || u.telefono === telefono)) {
+        return notify('⚠️ Ya existe una cuenta registrada con ese correo o teléfono.');
+      }
+
+      const newUser = {
+        id: 'u_' + Date.now(),
+        nombre,
+        apellido,
+        alias: alias || `${nombre} ${apellido}`,
+        correo,
+        telefono,
+        pass,
+        balance: 0,
+        trophies: [],
+        victories: []
+      };
+
+      state.users.push(newUser);
+      state.currentUserId = newUser.id;
+      saveState();
+      refreshUserUI();
+      notify(`✅ Bienvenido a LUDO-33, ${newUser.alias}!`);
+      switchView('viewLobby');
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const iden = document.getElementById('loginIdentifier').value.trim().toLowerCase();
+      const pass = document.getElementById('loginPass').value;
+      const user = state.users.find(u => (u.correo === iden || u.telefono === iden) && u.pass === pass);
+      if (!user) return notify('❌ Credenciales inválidas. Verifica correo/teléfono y contraseña.');
+      state.currentUserId = user.id;
+      saveState();
+      refreshUserUI();
+      notify(`👋 Sesión iniciada: ${user.alias}`);
+      switchView('viewLobby');
+    }
+
+    function recoverPassword() {
+      const iden = document.getElementById('recIdentifier').value.trim().toLowerCase();
+      const newPass = document.getElementById('recNewPass').value;
+      if (!iden || newPass.length < 4) return notify('Ingresa correo/teléfono y una nueva clave (mínimo 4 caracteres).');
+      const user = state.users.find(u => u.correo === iden || u.telefono === iden);
+      if (!user) return notify('❌ No se encontró cuenta asociada a ese correo o teléfono.');
+      user.pass = newPass;
+      saveState();
+      notify('✅ Contraseña actualizada y homologada correctamente.');
+    }
+
+    function refreshUserUI() {
+      const user = getCurrentUser();
+      document.getElementById('headerUserName').textContent = user ? `${user.alias} (${user.nombre})` : 'Invitado';
+      const bal = user ? user.balance.toFixed(2) : '0.00';
+      document.getElementById('headerBalance').textContent = `${bal} Bs.`;
+      document.getElementById('walletBalanceDisplay').textContent = `${bal} Bs.`;
+      renderUserWithdrawals();
+      renderTrophiesAndVictories();
+      if (state.adminUnlocked) renderAdminTables();
+    }
+
+    /* ==========================================================================
+       ECOSISTEMA DE 333 SALAS + COMUNIDAD + TEMAS DINÁMICOS
+       ========================================================================== */
+    function getOfficialRooms() {
+      const rooms = [];
+      for (let i = 1; i <= 333; i++) {
+        let type = 'gratis';
+        let label = 'Gratis (Con Publicidad)';
+        let stake = 0;
+        if (i >= 67 && i <= 132) {
+          type = 'penitencia';
+          label = 'Bono Penitencia (Retos Sanos)';
+        } else if (i >= 133 && i <= 198) {
+          type = '100bs';
+          label = 'Competitiva 100 Bs.';
+          stake = 100;
+        } else if (i >= 199) {
+          type = 'vip';
+          stake = 1000 + ((i - 199) % 5) * 1000;
+          label = `Zona VIP (${stake} Bs. • 33 Bs./devolución)`;
+        }
+        rooms.push({
+          id: `sala_${i}`,
+          number: i,
+          name: `Sala Oficial #${i}`,
+          type,
+          label,
+          stake,
+          maxPlayers: Math.min(33, 2 + (i % 32)),
+          isCommunity: false
+        });
+      }
+      return [...state.customRooms, ...rooms];
+    }
+
+    function setRoomFilter(filter) {
+      currentRoomFilter = filter;
+      renderRooms();
+    }
+
+    function renderRooms() {
+      const grid = document.getElementById('roomsGrid');
+      const query = document.getElementById('roomSearch').value.trim().toLowerCase();
+      const all = getOfficialRooms().filter(r => {
+        if (currentRoomFilter === 'comunidad' && !r.isCommunity) return false;
+        if (currentRoomFilter !== 'all' && currentRoomFilter !== 'comunidad' && r.type !== currentRoomFilter) return false;
+        if (query && !r.name.toLowerCase().includes(query) && String(r.number) !== query) return false;
+        return true;
+      });
+
+      grid.innerHTML = all.slice(0, 120).map(r => {
+        const badgeClass = r.type === 'gratis' ? 'b-gratis' : r.type === 'penitencia' ? 'b-penitencia' : r.type === '100bs' ? 'b-100' : 'b-vip';
+        return `
+          <div class="room-item">
+            <div>
+              <span class="room-badge ${badgeClass}">${r.type.toUpperCase()}</span>
+              <h4 style="margin:6px 0 3px;">${r.name}</h4>
+              <div style="font-size:0.78rem;color:var(--text-muted);">${r.label}</div>
+              <div style="font-size:0.75rem;color:var(--accent-2);margin-top:3px;">Estrella adaptativa: 2 a ${r.maxPlayers} colores</div>
+            </div>
+            <button class="btn-primary" onclick='joinRoom(${JSON.stringify(r)})' style="width:100%;justify-content:center;">Entrar a Sala</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleCustomVipAmount() {
+      const t = document.getElementById('customRoomType').value;
+      document.getElementById('customVipWrap').style.display = t === 'vip' ? 'block' : 'none';
+    }
+
+    function createCommunityRoom() {
+      const user = getCurrentUser();
+      if (!user) return notify('Debes registrarte o iniciar sesión para crear una sala.');
+      const name = document.getElementById('customRoomName').value.trim() || `Sala de ${user.alias}`;
+      const maxPlayers = Math.min(33, Math.max(2, parseInt(document.getElementById('customRoomMax').value) || 4));
+      const type = document.getElementById('customRoomType').value;
+      let stake = 0;
+      if (type === '100bs') stake = 100;
+      if (type === 'vip') stake = Math.min(5000, Math.max(1000, parseInt(document.getElementById('customVipStake').value) || 1000));
+
+      const room = {
+        id: 'com_' + Date.now(),
+        number: 334 + state.customRooms.length,
+        name: `🌟 ${name}`,
+        type,
+        label: type === 'vip' ? `Comunidad VIP (${stake} Bs.)` : type === '100bs' ? 'Comunidad 100 Bs.' : type === 'penitencia' ? 'Comunidad Penitencia' : 'Comunidad Gratis',
+        stake,
+        maxPlayers,
+        isCommunity: true
+      };
+      state.customRooms.unshift(room);
+      saveState();
+      renderRooms();
+      joinRoom(room);
+    }
+
+    function applyRoomTheme(type) {
+      document.body.classList.remove('theme-gratis', 'theme-penitencia', 'theme-100bs', 'theme-vip');
+      document.body.classList.add(`theme-${type}`);
+      document.getElementById('freeAdBanner').style.display = type === 'gratis' ? 'block' : 'none';
+    }
+
+    /* ==========================================================================
+       MOTOR DE JUEGO: ESTRELLA POLIGONAL 2-33, CASILLAS ESPECIALES Y ABANDONO
+       ========================================================================== */
+    function generateStarColor(index, total) {
+      const hue = Math.round((index * 360) / total);
+      return `hsl(${hue}, 82%, 56%)`;
+    }
+
+    function joinRoom(room) {
+      const user = getCurrentUser();
+      if (!user && room.stake > 0) {
+        return notify('⚠️ Inicia sesión y recarga saldo para entrar a salas de 100 Bs. o VIP.');
+      }
+      if (room.stake > 0 && user.balance < room.stake) {
+        return notify(`❌ Saldo insuficiente. Necesitas ${room.stake} Bs. para esta sala.`);
+      }
+
+      if (room.stake > 0 && user) {
+        user.balance -= room.stake;
+        refreshUserUI();
+      }
+
+      state.activeRoom = room;
+      applyRoomTheme(room.type);
+
+      const initialPlayers = Math.min(room.maxPlayers, 2);
+      initMatch(room, initialPlayers, false);
+      switchView('viewArena');
+      addChatMessage(`⭐ Bienvenido a ${room.name}. Cada punta de la estrella representa un jugador y un color.`, true);
+      if (room.type === 'vip') {
+        addChatMessage(`👑 Regla VIP Activa: Devolver una ficha rival a su punta transfiere automáticamente 33 Bs. al atacante.`, true);
+      }
+    }
+
+    function startAIMatch() {
+      const count = Math.min(33, Math.max(2, parseInt(document.getElementById('aiPlayerCount').value) || 4));
+      const room = {
+        id: 'ia_' + Date.now(),
+        number: 0,
+        name: `Entrenamiento Estrella vs IA (${count} colores)`,
+        type: 'gratis',
+        label: 'Modo Computadora (Gratis)',
+        stake: 0,
+        maxPlayers: count,
+        isCommunity: false
+      };
+      state.activeRoom = room;
+      applyRoomTheme('gratis');
+      initMatch(room, count, true);
+      switchView('viewArena');
+    }
+
+    function initMatch(room, playerCount, vsAI) {
+      const user = getCurrentUser();
+      const players = [];
+      for (let i = 0; i < playerCount; i++) {
+        const isHuman = i === 0;
+        players.push({
+          id: isHuman && user ? user.id : `p_${i}`,
+          name: isHuman ? (user ? user.alias : 'Tú (Punta 1)') : (vsAI ? `IA Estrella ${i + 1}` : `Jugador ${i + 1}`),
+          color: generateStarColor(i, playerCount),
+          isAI: !isHuman && vsAI,
+          abandoned: false,
+          stakePaid: room.stake,
+          // 2 fichas por jugador para claridad visual desde 2 hasta 33 puntas
+          tokens: [-1, -1] // -1 = en punta/cárcel, 0..(trackLen-1) = recorrido, 999 = meta central 33
+        });
+      }
+
+      const trackLen = playerCount * 6;
+      const specialTiles = {};
+      for (let t = 2; t < trackLen; t += 4) {
+        if (t % 12 === 2) specialTiles[t] = 'boost';      // Avanza +Dado
+        else if (t % 12 === 6) specialTiles[t] = 'trap';  // Retrocede -Dado
+        else if (t % 12 === 10) specialTiles[t] = 'trophy'; // Cofre Emoji
+      }
+
+      state.game = {
+        roomId: room.id,
+        stake: room.stake,
+        pot: room.stake * playerCount,
+        players,
+        trackLen,
+        specialTiles,
+        turnIndex: 0,
+        diceValue: null,
+        waitingRoll: true,
+        finished: false
+      };
+
+      document.getElementById('chatBox').innerHTML = '';
+      updateArenaHeader();
+      updateNavButtons();
+      renderPlayersPanel();
+      drawStarBoard();
+      saveState();
+    }
+
+function addSimPlayer() {
+      const g = state.game;
+      if (!g || g.finished) return;
+      if (g.players.length >= 33) return notify('🌟 Máximo alcanzado: 33 colores en la Estrella.');
+      const idx = g.players.length;
+      g.players.push({
+        id: `p_${idx}_${Date.now()}`,
+        name: `Jugador ${idx + 1}`,
+        color: '#fff',
+        isAI: true,
+        abandoned: false,
+        stakePaid: g.stake,
+        tokens: [-1, -1]
+      });
+      // Recalcular colores equidistantes y pista adaptada a N jugadores
+      g.players.forEach((p, i) => {
+        if (!p.abandoned) p.color = generateStarColor(i, g.players.length);
+      });
+      g.trackLen = g.players.length * 6;
+      g.pot += g.stake;
+      updateArenaHeader();
+      renderPlayersPanel();
+      drawStarBoard();
+      notify(`🎨 Estrella adaptada a ${g.players.length} colores.`);
+    }
+
+    /* ABANDONAR PARTIDA:
+       - Si es paga o VIP, pierde lo que está en el pozo.
+       - El juego sigue en el mismo cartón sin las fichas del que abandona.
+       - Al terminar el juego, se ajusta el tablero eliminando el color del que abandonó. */
+    function abandonMatch() {
+      const g = state.game;
+      if (!g || g.finished) return;
+      const p = g.players[0];
+      if (!p || p.abandoned) return;
+
+      const msg = g.stake > 0
+        ? `⚠️ Estás en sala paga/VIP (${g.stake} Bs.). Si abandonas, pierdes tu aporte en el pozo y tus fichas salen del cartón. ¿Confirmar abandono?`
+        : '¿Seguro que deseas abandonar la partida actual?';
+      if (!confirm(msg)) return;
+
+      p.abandoned = true;
+      p.tokens = []; // Se eliminan sus fichas del cartón actual
+      SFX.loss();
+      addChatMessage(`🏳️ ${p.name} abandonó la partida. ${g.stake > 0 ? `Su aporte de ${g.stake} Bs. permanece en el pozo para el ganador.` : ''} El juego continúa en el mismo cartón.`, true);
+
+      const remaining = g.players.filter(pl => !pl.abandoned);
+      if (remaining.length <= 1) {
+        finishMatch(remaining[0] || null);
+      } else {
+        if (g.turnIndex === 0) advanceTurn();
+        renderPlayersPanel();
+        drawStarBoard();
+      }
+      updateNavButtons();
+      saveState();
+    }
+
+    function updateArenaHeader() {
+      const r = state.activeRoom;
+      const g = state.game;
+      if (!r || !g) return;
+      const activeCount = g.players.filter(p => !p.abandoned).length;
+      document.getElementById('arenaRoomTitle').textContent = r.name;
+      document.getElementById('arenaRoomMeta').textContent = `${activeCount} Colores Activos • Pozo Arbitrado: ${g.pot} Bs.`;
+      document.getElementById('activePlayersCount').textContent = activeCount;
+    }
+
+    function renderPlayersPanel() {
+      const g = state.game;
+      if (!g) return;
+      const list = document.getElementById('playersList');
+      list.innerHTML = g.players.map((p, idx) => {
+        const isTurn = idx === g.turnIndex && !p.abandoned;
+        const doneCount = p.tokens.filter(t => t === 999).length;
+        return `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border-radius:8px;background:${isTurn ? 'rgba(245,158,11,0.18)' : 'var(--bg-card)'};border:1px solid ${isTurn ? 'var(--accent)' : 'var(--border)'};opacity:${p.abandoned ? 0.45 : 1};">
+            <span style="display:flex;align-items:center;gap:6px;">
+              <span style="width:12px;height:12px;border-radius:50%;background:${p.color};display:inline-block;"></span>
+              <strong>${p.name}</strong> ${p.abandoned ? '(Abandonó)' : ''}
+            </span>
+            <span>${p.abandoned ? '🏳️' : `Meta: ${doneCount}/2`}</span>
+          </div>
+        `;
+      }).join('');
+
+      const cur = g.players[g.turnIndex];
+      document.getElementById('turnIndicator').textContent = cur ? `Turno: ${cur.name}` : 'Partida Finalizada';
+      document.getElementById('btnRollDice').disabled = !g.waitingRoll || g.finished || (cur && cur.isAI);
+    }
+
+    function rollDice() {
+      const g = state.game;
+      if (!g || !g.waitingRoll || g.finished) return;
+      const cur = g.players[g.turnIndex];
+      if (!cur || cur.abandoned) return advanceTurn();
+
+      SFX.dice();
+      const face = document.getElementById('diceFace');
+      face.classList.add('rolling');
+      g.waitingRoll = false;
+      document.getElementById('btnRollDice').disabled = true;
+
+      setTimeout(() => {
+        face.classList.remove('rolling');
+        const val = Math.floor(Math.random() * 6) + 1;
+        g.diceValue = val;
+        face.textContent = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'][val - 1];
+        document.getElementById('moveHint').textContent = `${cur.name} sacó ${val}`;
+        processPlayerTurn(val);
+      }, 360);
+    }
+
+    function processPlayerTurn(val) {
+      const g = state.game;
+      const pIdx = g.turnIndex;
+      const player = g.players[pIdx];
+
+      // Buscar ficha elegible
+      let tokenIdx = player.tokens.findIndex(pos => pos >= 0 && pos < 999);
+      if (tokenIdx === -1 && (val === 6 || val === 1 || val === 3)) {
+        tokenIdx = player.tokens.findIndex(pos => pos === -1);
+      }
+
+      if (tokenIdx === -1) {
+        addChatMessage(`🎲 ${player.name} sacó ${val} pero no tiene fichas libres para mover.`, false);
+        return setTimeout(advanceTurn, 550);
+      }
+
+      moveToken(pIdx, tokenIdx, val);
+    }
+
+    function moveToken(pIdx, tokenIdx, steps) {
+      const g = state.game;
+      const player = g.players[pIdx];
+      let pos = player.tokens[tokenIdx];
+
+      if (pos === -1) {
+        pos = 0; // Sale a su punta de inicio
+        addChatMessage(`🚀 ${player.name} sacó una ficha al tablero estrella.`, false);
+      } else {
+        pos += steps;
+      }
+
+      // Verificar llegada al centro 33
+      if (pos >= g.trackLen) {
+        player.tokens[tokenIdx] = 999;
+        SFX.trophy();
+        addChatMessage(`⭐ ¡${player.name} llevó una ficha al Centro 33!`, true);
+        if (player.tokens.every(t => t === 999)) {
+          return finishMatch(player);
+        }
+      } else {
+        // Casillas especiales: Impulso (+Dado), Trampa (-Dado), Cofre Emoji
+        const sp = g.specialTiles[pos];
+        if (sp === 'boost') {
+          SFX.boost();
+          pos = Math.min(g.trackLen, pos + steps);
+          addChatMessage(`⚡ ¡IMPULSO! ${player.name} avanza +${steps} casillas adicionales.`, true);
+          if (pos >= g.trackLen) {
+            player.tokens[tokenIdx] = 999;
+            if (player.tokens.every(t => t === 999)) return finishMatch(player);
+          } else {
+            player.tokens[tokenIdx] = pos;
+          }
+        } else if (sp === 'trap') {
+          SFX.trap();
+          pos = Math.max(0, pos - steps);
+          player.tokens[tokenIdx] = pos;
+          addChatMessage(`🌀 ¡TRAMPA! ${player.name} retrocede -${steps} casillas.`, true);
+        } else if (sp === 'trophy') {
+          SFX.trophy();
+          player.tokens[tokenIdx] = pos;
+          grantRandomTrophy(player);
+        } else {
+          player.tokens[tokenIdx] = pos;
+        }
+
+        // Captura de rivales en casilla global compartida
+        if (player.tokens[tokenIdx] < 999) {
+          const myGlobal = getGlobalPos(pIdx, player.tokens[tokenIdx], g.players.length, g.trackLen);
+          g.players.forEach((other, oIdx) => {
+            if (oIdx === pIdx || other.abandoned) return;
+            other.tokens.forEach((oPos, oTokIdx) => {
+              if (oPos > 0 && oPos < 999) {
+                const otherGlobal = getGlobalPos(oIdx, oPos, g.players.length, g.trackLen);
+                if (myGlobal === otherGlobal) {
+                  other.tokens[oTokIdx] = -1;
+                  SFX.loss();
+                  addChatMessage(`💥 ¡${player.name} devolvió una ficha de ${other.name} a su punta!`, true);
+                  if (state.activeRoom && state.activeRoom.type === 'vip') {
+                    handleVipCaptureFee(player, other);
+                  }
+                }
+              }
+            });
+          });
+        }
+      }
+
+      if (state.activeRoom && state.activeRoom.type === 'penitencia' && steps === 6) {
+        const reto = PENITENCIAS_LIST[Math.floor(Math.random() * PENITENCIAS_LIST.length)];
+        addChatMessage(`🎭 PENITENCIA PARA ${player.name}: ${reto}`, true);
+      }
+
+      renderPlayersPanel();
+      drawStarBoard();
+      saveState();
+
+      if (steps === 6 && !g.finished) {
+        g.waitingRoll = true;
+        document.getElementById('moveHint').textContent = `¡Sacó 6! ${player.name} repite turno.`;
+        renderPlayersPanel();
+        if (player.isAI) setTimeout(rollDice, 700);
+      } else if (!g.finished) {
+        setTimeout(advanceTurn, 500);
+      }
+    }
+
+    function getGlobalPos(playerIdx, relPos, totalPlayers, trackLen) {
+      const offset = Math.floor((playerIdx * trackLen) / totalPlayers);
+      return (offset + relPos) % trackLen;
+    }
+
+    function handleVipCaptureFee(attacker, victim) {
+      const fee = 33;
+      const uVictim = state.users.find(u => u.id === victim.id);
+      const uAttacker = state.users.find(u => u.id === attacker.id);
+      if (uVictim && uVictim.balance >= fee) {
+        uVictim.balance -= fee;
+        if (uAttacker) uAttacker.balance += fee;
+        refreshUserUI();
+      }
+      addChatMessage(`💰 REGLA VIP: ${victim.name} paga ${fee} Bs. a ${attacker.name} por devolución a base.`, true);
+    }
+
+    function grantRandomTrophy(player) {
+      const item = TROPHY_CATALOG[Math.floor(Math.random() * TROPHY_CATALOG.length)];
+      addChatMessage(`🎁 ¡COFRE EMOJI! ${player.name} ganó ${item.emoji} ${item.name}`, true);
+      const user = getCurrentUser();
+      if (user && player.id === user.id) {
+        user.trophies.unshift({
+          emoji: item.emoji,
+          name: item.name,
+          date: new Date().toLocaleString()
+        });
+        saveState();
+        renderTrophiesAndVictories();
+      }
+    }
+
+    function advanceTurn() {
+      const g = state.game;
+      if (!g || g.finished) return;
+      let tries = 0;
+      do {
+        g.turnIndex = (g.turnIndex + 1) % g.players.length;
+        tries++;
+      } while (g.players[g.turnIndex].abandoned && tries <= g.players.length);
+
+      g.waitingRoll = true;
+      renderPlayersPanel();
+      drawStarBoard();
+
+      const nextP = g.players[g.turnIndex];
+      if (nextP && nextP.isAI && !nextP.abandoned) {
+        setTimeout(rollDice, 700);
+      }
+    }
+
+    function finishMatch(winner) {
+      const g = state.game;
+      if (!g || g.finished) return;
+      g.finished = true;
+      SFX.victory();
+
+      // Ajuste de tablero al finalizar: eliminar colores de quienes abandonaron
+      const activeAtEnd = g.players.filter(p => !p.abandoned);
+      if (activeAtEnd.length < g.players.length) {
+        g.players = activeAtEnd.map((p, i) => ({
+          ...p,
+          color: generateStarColor(i, activeAtEnd.length)
+        }));
+        addChatMessage(`🌟 Tablero ajustado al cierre: eliminados los colores de jugadores que abandonaron.`, true);
+      }
+
+if (winner) {
+        addChatMessage(`👑 ¡VICTORIA PARA ${winner.name.toUpperCase()}! ${g.pot > 0 ? `Premio acreditado: ${g.pot} Bs.` : ''}`, true);
+        const user = getCurrentUser();
+        if (user && winner.id === user.id) {
+          if (g.pot > 0) user.balance += g.pot;
+          user.victories.unshift({
+            room: state.activeRoom ? state.activeRoom.name : 'Estrella 33',
+            prize: g.pot,
+            playersCount: g.players.length,
+            date: new Date().toLocaleString()
+          });
+          refreshUserUI();
+        }
+      }
+
+      updateArenaHeader();
+      updateNavButtons();
+      renderPlayersPanel();
+      drawStarBoard();
+      saveState();
+    }
+
+    /* ==========================================================================
+       RENDERIZADO DEL TABLERO ESTRELLA POLIGONAL (2 A 33 PUNTAS + CENTRO 33)
+       ========================================================================== */
+    function drawStarBoard() {
+      const canvas = document.getElementById('starCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+      const cx = W / 2;
+      const cy = H / 2;
+
+      ctx.clearRect(0, 0, W, H);
+      ctx.save();
+      ctx.translate(cx + camPanX, cy + camPanY);
+      ctx.scale(camZoom, camZoom);
+
+      const g = state.game;
+      const players = g ? g.players : [
+        { name: 'Punta 1', color: '#10b981', tokens: [-1, -1], abandoned: false },
+        { name: 'Punta 2', color: '#38bdf8', tokens: [-1, -1], abandoned: false }
+      ];
+      const N = Math.max(2, players.length);
+
+      const outerR = 305;
+      const innerR = N <= 4 ? 145 : N <= 10 ? 185 : 225;
+      const centerStarOuter = 68;
+      const centerStarInner = 34;
+
+      // 1. Silueta Exterior de Estrella de N Puntas
+      ctx.beginPath();
+      for (let i = 0; i < N * 2; i++) {
+        const angle = (i * Math.PI) / N - Math.PI / 2;
+        const r = i % 2 === 0 ? outerR : innerR;
+        const x = Math.cos(angle) * r;
+        const y = Math.sin(angle) * r;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      const gradBg = ctx.createRadialGradient(0, 0, 20, 0, 0, outerR);
+      gradBg.addColorStop(0, 'rgba(30, 41, 59, 0.95)');
+      gradBg.addColorStop(1, 'rgba(9, 13, 24, 0.98)');
+      ctx.fillStyle = gradBg;
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.7)';
+      ctx.stroke();
+
+      // 2. Rayos y Puntas de cada Jugador
+      for (let i = 0; i < N; i++) {
+        const p = players[i];
+        const angle = (i * 2 * Math.PI) / N - Math.PI / 2;
+        const tipX = Math.cos(angle) * (outerR - 26);
+        const tipY = Math.sin(angle) * (outerR - 26);
+
+        // Pasillo desde la punta hacia la estrella central
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(angle) * centerStarOuter, Math.sin(angle) * centerStarOuter);
+        ctx.lineTo(tipX, tipY);
+        ctx.strokeStyle = p.abandoned ? 'rgba(148,163,184,0.2)' : p.color;
+        ctx.lineWidth = Math.max(4, Math.min(14, 180 / N));
+        ctx.globalAlpha = 0.32;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        // Base circular en la punta de la estrella
+        const baseR = Math.max(12, Math.min(24, 240 / N));
+        ctx.beginPath();
+        ctx.arc(tipX, tipY, baseR, 0, Math.PI * 2);
+        ctx.fillStyle = p.abandoned ? '#334155' : p.color;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+
+        // Número de punta
+        ctx.fillStyle = '#090d16';
+        ctx.font = `bold ${Math.max(9, Math.min(13, 160 / N))}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(i + 1), tipX, tipY);
+
+        // Fichas en base (-1)
+        if (!p.abandoned && p.tokens) {
+          p.tokens.forEach((tok, tIdx) => {
+            if (tok === -1) {
+              const bAng = angle + (tIdx === 0 ? -0.22 : 0.22);
+              const bx = Math.cos(bAng) * (outerR - 56);
+              const by = Math.sin(bAng) * (outerR - 56);
+              drawToken(ctx, bx, by, p.color, 7);
+            }
+          });
+        }
+      }
+
+      // 3. Circuito de Casillas alrededor del anillo medio
+      const trackLen = g ? g.trackLen : N * 6;
+      const ringR = (innerR + centerStarOuter) * 0.56;
+      for (let c = 0; c < trackLen; c++) {
+        const a = (c * 2 * Math.PI) / trackLen - Math.PI / 2;
+        const x = Math.cos(a) * ringR;
+        const y = Math.sin(a) * ringR;
+        const sp = g ? g.specialTiles[c] : null;
+        const cellR = Math.max(4.5, Math.min(9.5, 420 / trackLen));
+
+        ctx.beginPath();
+        ctx.arc(x, y, cellR, 0, Math.PI * 2);
+        ctx.fillStyle = sp === 'boost' ? '#10b981' : sp === 'trap' ? '#ef4444' : sp === 'trophy' ? '#fbbf24' : '#1e293b';
+        ctx.fill();
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+        ctx.stroke();
+      }
+
+      // 4. Dibujar fichas en juego sobre el circuito
+      if (g) {
+        g.players.forEach((p, pIdx) => {
+          if (p.abandoned) return;
+          p.tokens.forEach((relPos, tIdx) => {
+            if (relPos >= 0 && relPos < 999) {
+              const globalIdx = getGlobalPos(pIdx, relPos, N, trackLen);
+              const a = (globalIdx * 2 * Math.PI) / trackLen - Math.PI / 2;
+              const offsetR = ringR + (tIdx === 0 ? -5 : 5);
+              drawToken(ctx, Math.cos(a) * offsetR, Math.sin(a) * offsetR, p.color, 8.5, pIdx === g.turnIndex);
+            }
+          });
+        });
+      }
+
+      // 5. Estrella Central Pequeña con el 33 en el núcleo
+      const starPoints = Math.min(33, Math.max(5, N));
+      ctx.beginPath();
+      for (let i = 0; i < starPoints * 2; i++) {
+        const a = (i * Math.PI) / starPoints - Math.PI / 2;
+        const r = i % 2 === 0 ? centerStarOuter : centerStarInner;
+        const x = Math.cos(a) * r;
+        const y = Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = '#fbbf24';
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+
+      ctx.fillStyle = '#090d16';
+      ctx.font = '900 22px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('33', 0, 1);
+
+      ctx.restore();
+    }
+
+    function drawToken(ctx, x, y, color, radius, highlight = false) {
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.lineWidth = highlight ? 3 : 1.8;
+      ctx.strokeStyle = highlight ? '#fde047' : '#ffffff';
+      ctx.stroke();
+    }
+
+    function adjustZoom(delta) {
+      camZoom = Math.min(2.6, Math.max(0.65, camZoom + delta));
+      drawStarBoard();
+    }
+
+    function resetViewCamera() {
+      camZoom = 1;
+      camPanX = 0;
+      camPanY = 0;
+      drawStarBoard();
+    }
+
+    // Paneo táctil / ratón en Canvas
+    const starCanvasEl = document.getElementById('starCanvas');
+    starCanvasEl.addEventListener('pointerdown', e => {
+      isDragging = true;
+      dragStartX = e.clientX - camPanX;
+      dragStartY = e.clientY - camPanY;
+    });
+    window.addEventListener('pointermove', e => {
+      if (!isDragging) return;
+      camPanX = e.clientX - dragStartX;
+      camPanY = e.clientY - dragStartY;
+      drawStarBoard();
+    });
+    window.addEventListener('pointerup', () => { isDragging = false; });
+
+/* ==========================================================================
+       CHAT E INVITACIONES A FAMILIA, AMIGOS Y REDES
+       ========================================================================== */
+    function addChatMessage(text, isSystem = false) {
+      const box = document.getElementById('chatBox');
+      const div = document.createElement('div');
+      div.className = 'chat-msg' + (isSystem ? ' sys' : '');
+      div.textContent = text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendChat(e) {
+      e.preventDefault();
+      const input = document.getElementById('chatInput');
+      const msg = input.value.trim();
+      if (!msg) return;
+      const user = getCurrentUser();
+      const sender = user ? user.alias : 'Jugador';
+      addChatMessage(`${sender}: ${msg}`, false);
+      input.value = '';
+    }
+
+    function inviteFriends() {
+      const room = state.activeRoom;
+      const url = `${window.location.origin}${window.location.pathname}?sala=${room ? room.id : 'estrella33'}`;
+      const text = `⭐ ¡Únete a mi partida en LUDO-33!\n🏛️ ${room ? room.name : 'Tablero Estrella'}\n💰 Modalidad: ${room ? room.label : 'Gratis'}\n👉 Entra aquí: ${url}`;
+      if (navigator.share) {
+        navigator.share({ title: 'Invitación LUDO-33', text, url }).catch(() => {});
+      } else {
+        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+      }
+    }
+
+    function shareTrophiesSocial(channel) {
+      const user = getCurrentUser();
+      const list = user && user.trophies.length ? user.trophies.map(t => `${t.emoji} ${t.name}`).join(', ') : '⭐ Pionero Estrella 33';
+      const msg = `🏆 ¡Mi Vitrina en LUDO-33! (${user ? user.alias : 'Jugador'}):\n${list}\n🌟 Juega en la Estrella de hasta 33 colores.`;
+      if (channel === 'native' && navigator.share) {
+        navigator.share({ title: 'Mis Trofeos LUDO-33', text: msg }).catch(() => {});
+      } else {
+        window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+      }
+    }
+
+    function shareVictoryCard() {
+      const user = getCurrentUser();
+      const last = user && user.victories[0];
+      const msg = last
+        ? `👑 ¡VICTORIA EN LUDO-33!\nJugador: ${user.alias}\nSala: ${last.room} (${last.playersCount} colores)\nPremio: ${last.prize} Bs.\nFecha: ${last.date}`
+        : `👑 ¡Juega LUDO-33! El tablero estrella de 2 a 33 colores.`;
+      if (navigator.share) {
+        navigator.share({ title: 'Victoria LUDO-33', text: msg }).catch(() => {});
+      } else {
+        window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+      }
+    }
+
+    function renderTrophiesAndVictories() {
+      const user = getCurrentUser();
+      const tGrid = document.getElementById('trophyGrid');
+      const vList = document.getElementById('victoriesList');
+      if (!user) return;
+
+      tGrid.innerHTML = (user.trophies.length ? user.trophies : [{ emoji: '⭐', name: 'Pionero 33', date: 'Hoy' }]).map(t => `
+        <div class="trophy-item">
+          <span class="trophy-emoji">${t.emoji}</span>
+          <strong style="font-size:0.82rem;">${t.name}</strong>
+          <div style="font-size:0.7rem;color:var(--text-muted);">${t.date}</div>
+        </div>
+      `).join('');
+
+      vList.innerHTML = user.victories.length
+        ? user.victories.map(v => `
+            <div style="background:var(--bg-card);padding:9px;border-radius:9px;border:1px solid var(--border);font-size:0.82rem;">
+              👑 <strong>${v.room}</strong> (${v.playersCount} colores) — Premio: <strong>${v.prize} Bs.</strong>
+              <div style="font-size:0.72rem;color:var(--text-muted);">${v.date}</div>
+            </div>
+          `).join('')
+        : '<div style="font-size:0.82rem;color:var(--text-muted);">Aún no tienes victorias registradas. ¡Llega al Centro 33!</div>';
+    }
+
+    /* ==========================================================================
+       BILLETERA: PAGO MÓVIL, OCR CON VALIDACIÓN DE FECHA/DUPLICADOS Y RETIROS 3%
+       ========================================================================== */
+    function copyPagoMovil() {
+      const data = '18861481 0102 04145834403';
+      navigator.clipboard?.writeText(data);
+      notify('📋 Datos de Pago Móvil copiados: 18861481 • 0102 • 04145834403');
+    }
+
+    async function processCaptureOCR(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const status = document.getElementById('ocrStatus');
+      status.textContent = '⏳ Escaneando comprobante con OCR...';
+
+      try {
+        if (window.Tesseract) {
+          const res = await Tesseract.recognize(file, 'spa');
+          const text = res.data.text || '';
+          const refMatch = text.match(/(?:ref|referencia|operaci[oó]n)[^\d]*(\d{6,14})/i) || text.match(/\b\d{8,14}\b/);
+          if (refMatch) {
+            document.getElementById('ocrRef').value = refMatch[1] || refMatch[0];
+          }
+          const todayStr = new Date().toLocaleDateString('es-VE');
+          status.textContent = `✅ OCR completado (${todayStr}). Verifica referencia y monto antes de enviar.`;
+        } else {
+          status.textContent = '⚠️ OCR offline: verifica manualmente la referencia del día.';
+        }
+      } catch (err) {
+        status.textContent = '⚠️ No se pudo leer automáticamente; completa la referencia del capture.';
+      }
+    }
+
+    function isSameDayOrNearMidnight(dateObj) {
+      const now = new Date();
+      const diffHours = Math.abs(now - dateObj) / 36e5;
+      // Permite mismo día calendario o tolerancia de 2 horas cerca de medianoche
+      return now.toDateString() === dateObj.toDateString() || diffHours <= 2;
+    }
+
+    function submitDeposit() {
+      const user = getCurrentUser();
+      if (!user) return notify('Inicia sesión para recargar saldo.');
+      const amount = parseFloat(document.getElementById('ocrAmount').value);
+      const ref = document.getElementById('ocrRef').value.trim().replace(/\s+/g, '');
+      const fileInput = document.getElementById('ocrFile');
+
+      if (!amount || amount <= 0) return notify('Ingresa el monto válido del comprobante.');
+      if (!ref || ref.length < 5) return notify('Ingresa el número de referencia del capture.');
+      if (!fileInput.files?.length) return notify('Debes adjuntar el capture del comprobante.');
+
+      if (state.usedReferences.includes(ref)) {
+        return notify('🚫 Capture rechazado: esta referencia ya fue registrada anteriormente.');
+      }
+
+      const fileDate = new Date(fileInput.files[0].lastModified || Date.now());
+      if (!isSameDayOrNearMidnight(fileDate)) {
+        return notify('🚫 Capture rechazado: debe corresponder a la fecha del mismo día (con margen cerca de medianoche).');
+      }
+
+      state.usedReferences.push(ref);
+      state.deposits.unshift({
+        id: 'dep_' + Date.now(),
+        userId: user.id,
+        userName: user.alias,
+        ref,
+        amount,
+        date: new Date().toLocaleString(),
+        status: 'Pendiente'
+      });
+
+      document.getElementById('ocrAmount').value = '';
+      document.getElementById('ocrRef').value = '';
+      fileInput.value = '';
+      saveState();
+      if (state.adminUnlocked) renderAdminTables();
+      notify('✅ Capture validado y enviado al Panel Administrativo para acreditación.');
+    }
+
+    function previewWithdrawNet() {
+      const val = parseFloat(document.getElementById('withdrawAmount').value) || 0;
+      const fee = val * 0.03;
+      const net = Math.max(0, val - fee);
+      document.getElementById('withdrawPreview').textContent = `Neto a recibir: ${net.toFixed(2)} Bs. (Retención 3%: ${fee.toFixed(2)} Bs.)`;
+    }
+
+    function requestWithdrawal() {
+      const user = getCurrentUser();
+      if (!user) return notify('Inicia sesión para solicitar retiros.');
+      const amount = parseFloat(document.getElementById('withdrawAmount').value);
+      const dest = document.getElementById('withdrawDest').value.trim();
+
+      if (!amount || amount < 1000) return notify('⚠️ El monto mínimo de retiro es de 1.000 Bs.');
+      if (amount > user.balance) return notify('❌ Saldo insuficiente en tu cuenta.');
+      if (!dest) return notify('Ingresa los datos de tu Pago Móvil destino.');
+
+      const fee = +(amount * 0.03).toFixed(2);
+      const net = +(amount - fee).toFixed(2);
+
+      user.balance = +(user.balance - amount).toFixed(2);
+      state.commissionPool = +(state.commissionPool + fee).toFixed(2);
+
+      state.withdrawals.unshift({
+        id: 'wd_' + Date.now(),
+        userId: user.id,
+        userName: user.alias,
+        dest,
+        amount,
+        fee,
+        net,
+        date: new Date().toLocaleString(),
+        status: 'Pendiente'
+      });
+
+      document.getElementById('withdrawAmount').value = '';
+      previewWithdrawNet();
+      saveState();
+      refreshUserUI();
+      notify(`✅ Solicitud de retiro por ${amount} Bs. enviada (Neto: ${net} Bs. tras 3% LUDO-33).`);
+    }
+
+    function renderUserWithdrawals() {
+      const user = getCurrentUser();
+      const body = document.getElementById('userWithdrawalsBody');
+      if (!user || !body) return;
+      const mine = state.withdrawals.filter(w => w.userId === user.id);
+      body.innerHTML = mine.length
+        ? mine.map(w => `
+            <tr>
+              <td>${w.date}</td>
+              <td>${w.amount.toFixed(2)}</td>
+              <td>${w.fee.toFixed(2)}</td>
+              <td><strong>${w.net.toFixed(2)}</strong></td>
+              <td>${w.status}</td>
+            </tr>
+          `).join('')
+        : '<tr><td colspan="5" style="color:var(--text-muted);">Sin retiros registrados.</td></tr>';
+    }
+
+    /* ==========================================================================
+       PANEL ADMINISTRATIVO OCULTO (12 TOQUES EN EL TÍTULO "LUDO-33")
+       ========================================================================== */
+    document.getElementById('appTitle').addEventListener('click', () => {
+      titleTapCount++;
+      clearTimeout(titleTapTimer);
+      titleTapTimer = setTimeout(() => { titleTapCount = 0; }, 3500);
+
+      if (titleTapCount >= 12) {
+        titleTapCount = 0;
+        const pass = prompt('🔐 Acceso Administrativo LUDO-33\nIngresa la contraseña administrativa:');
+        if (pass === state.adminPass) {
+          state.adminUnlocked = true;
+          document.getElementById('tabAdminBtn').style.display = 'inline-flex';
+          renderAdminTables();
+          switchView('viewAdmin');
+          notify('🛡️ Panel Administrativo desbloqueado.');
+        } else if (pass !== null) {
+          notify('❌ Contraseña administrativa incorrecta.');
+        }
+      }
+    });
+
+    function lockAdminPanel() {
+      state.adminUnlocked = false;
+      document.getElementById('tabAdminBtn').style.display = 'none';
+      switchView('viewLobby');
+    }
+
+    function changeAdminPassword() {
+      const np = document.getElementById('newAdminPassInput').value.trim();
+      if (np.length < 4) return notify('La nueva clave admin debe tener al menos 4 caracteres.');
+      state.adminPass = np;
+      document.getElementById('newAdminPassInput').value = '';
+      saveState();
+      notify('✅ Contraseña homologada administrativa actualizada.');
+    }
+
+    function approveDeposit(depId) {
+      const dep = state.deposits.find(d => d.id === depId);
+      if (!dep || dep.status !== 'Pendiente') return;
+      dep.status = 'Aprobado';
+      const u = state.users.find(x => x.id === dep.userId);
+      if (u) u.balance = +(u.balance + dep.amount).toFixed(2);
+      saveState();
+      refreshUserUI();
+      notify(`✅ Recarga de ${dep.amount} Bs. acreditada a ${dep.userName}.`);
+    }
+
+    function markWithdrawalPaid(wdId) {
+      const wd = state.withdrawals.find(w => w.id === wdId);
+      if (!wd || wd.status !== 'Pendiente') return;
+      wd.status = 'Pagado';
+      saveState();
+      refreshUserUI();
+      notify(`✅ Retiro de ${wd.net} Bs. marcado como pagado.`);
+    }
+
+    function adjustUserBalance(userId) {
+      const u = state.users.find(x => x.id === userId);
+      if (!u) return;
+      const val = prompt(`Nuevo saldo para ${u.alias} (Actual: ${u.balance} Bs.):`, u.balance);
+      if (val !== null && !isNaN(parseFloat(val))) {
+        u.balance = +parseFloat(val).toFixed(2);
+        saveState();
+        refreshUserUI();
+        notify(`✅ Saldo de ${u.alias} actualizado.`);
+      }
+    }
+
+    function renderAdminTables() {
+      const totalUserBalances = state.users.reduce((acc, u) => acc + u.balance, 0);
+      const totalApprovedDeposits = state.deposits.filter(d => d.status === 'Aprobado').reduce((acc, d) => acc + d.amount, 0);
+      document.getElementById('adminAccountingSummary').innerHTML = `
+        <div>• Usuarios Registrados: <strong>${state.users.length}</strong></div>
+        <div>• Custodia Saldos Jugadores: <strong>${totalUserBalances.toFixed(2)} Bs.</strong></div>
+        <div>• Recargas OCR Aprobadas: <strong>${totalApprovedDeposits.toFixed(2)} Bs.</strong></div>
+        <div>• Ganancia LUDO-33 (3% Retiros): <strong style="color:var(--success);">${state.commissionPool.toFixed(2)} Bs.</strong></div>
+      `;
+
+      document.getElementById('adminDepositsBody').innerHTML = state.deposits.map(d => `
+        <tr>
+          <td>${d.date}</td>
+          <td>${d.userName}</td>
+          <td><strong>${d.ref}</strong></td>
+          <td>${d.amount.toFixed(2)} Bs.</td>
+          <td>${d.status}</td>
+          <td>${d.status === 'Pendiente' ? `<button class="btn-success" onclick="approveDeposit('${d.id}')">Aprobar</button>` : '✔️'}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="6">Sin captures recibidos.</td></tr>';
+
+      document.getElementById('adminWithdrawalsBody').innerHTML = state.withdrawals.map(w => `
+        <tr>
+          <td>${w.date}</td>
+          <td>${w.userName}</td>
+          <td>${w.dest}</td>
+          <td>${w.amount.toFixed(2)}</td>
+          <td>${w.fee.toFixed(2)}</td>
+          <td><strong>${w.net.toFixed(2)}</strong></td>
+          <td>${w.status}</td>
+          <td>${w.status === 'Pendiente' ? `<button class="btn-primary" onclick="markWithdrawalPaid('${w.id}')">Liquidar</button>` : '✔️'}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="8">Sin retiros pendientes.</td></tr>';
+
+      document.getElementById('adminUsersBody').innerHTML = state.users.map(u => `
+        <tr>
+          <td>${u.alias} (${u.nombre} ${u.apellido})</td>
+          <td>${u.correo} / ${u.telefono}</td>
+          <td><strong>${u.balance.toFixed(2)} Bs.</strong></td>
+          <td><button onclick="adjustUserBalance('${u.id}')">Editar Saldo</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function exportAdminExcel() {
+      let csv = 'TIPO,FECHA,USUARIO,REFERENCIA_O_DESTINO,MONTO_BRUTO,COMISION_3_PCT,NETO,ESTADO\n';
+      state.deposits.forEach(d => {
+        csv += `RECARGA_OCR,"${d.date}","${d.userName}","${d.ref}",${d.amount},0,${d.amount},"${d.status}"\n`;
+      });
+      state.withdrawals.forEach(w => {
+        csv += `RETIRO,"${w.date}","${w.userName}","${w.dest}",${w.amount},${w.fee},${w.net},"${w.status}"\n`;
+      });
+      const blob = new Blob(['\ufeff' + csv], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `Respaldo_Contable_LUDO33_${new Date().toISOString().slice(0,10)}.xls`;
+      a.click();
+      notify('📊 Respaldo Excel descargado.');
+    }
+
+    function exportAdminPDF() {
+      window.print();
+    }
+
+/* ==========================================================================
+       FIREBASE CONFIGURACIÓN Y ENLACES DIRECTOS (?sala=ID)
+       ========================================================================== */
+    function saveFirebaseConfig() {
+      const raw = document.getElementById('firebaseConfigInput').value.trim();
+      try {
+        const cfg = JSON.parse(raw);
+        if (!cfg.projectId) throw new Error('Falta projectId');
+        state.firebaseConfig = cfg;
+        saveState();
+        document.getElementById('firebaseStatusBadge').textContent = `Estado: Conectado a proyecto "${cfg.projectId}"`;
+        notify('🔥 Configuración Firebase guardada y enlazada.');
+      } catch (e) {
+        notify('❌ JSON de Firebase inválido. Verifica las llaves y comillas.');
+      }
+    }
+
+    function checkUrlInvite() {
+      const params = new URLSearchParams(window.location.search);
+      const salaParam = params.get('sala');
+      if (salaParam) {
+        const found = getOfficialRooms().find(r => r.id === salaParam || String(r.number) === salaParam);
+        if (found) joinRoom(found);
+      }
+    }
+
+    /* ==========================================================================
+       INICIALIZACIÓN
+       ========================================================================== */
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      if (state.firebaseConfig) {
+        document.getElementById('firebaseConfigInput').value = JSON.stringify(state.firebaseConfig, null, 2);
+        document.getElementById('firebaseStatusBadge').textContent = `Estado: Conectado a proyecto "${state.firebaseConfig.projectId}"`;
+      }
+      refreshUserUI();
+      renderRooms();
+      drawStarBoard();
+      checkUrlInvite();
+    });
+  </script>
+</body>
+</html>
